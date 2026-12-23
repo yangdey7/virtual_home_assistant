@@ -71,6 +71,8 @@ class FineTunedWhisper:
         self.model = WhisperForConditionalGeneration.from_pretrained(
             directory, local_files_only=True, use_safetensors=True,
         ).eval()
+        # Whisper's inner generation call can reuse the model's saved length limit.
+        self.model.generation_config.max_length = None
 
     def transcribe(self, audio_file):
         feature_extractor = self.processor.feature_extractor
@@ -83,7 +85,8 @@ class FineTunedWhisper:
         )
         with self.torch.inference_mode():
             predicted_ids = self.model.generate(
-                inputs.input_features, attention_mask=inputs.attention_mask, max_new_tokens=128,
+                inputs.input_features, attention_mask=inputs.attention_mask,
+                max_length=None, max_new_tokens=128,
             )
         return self.processor.batch_decode(predicted_ids, skip_special_tokens=True)[0].strip()
 

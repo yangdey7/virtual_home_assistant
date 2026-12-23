@@ -25,7 +25,6 @@ def local_model_config():
     exports = (
         ("distilbert_multitask", model_dir / "distilbert_multitask_model",
          ("model.safetensors", "config.json", "tokenizer.json", "tokenizer_config.json")),
-        ("distilbert", model_dir / "distilbert_intent_model", ("model.safetensors",)),
         ("codemix", model_dir / "intent_model" / "checkpoint-260", ("model.safetensors",)),
     )
     for name, directory, required_files in exports:
@@ -177,6 +176,12 @@ if __name__ == "__main__":
     whisper_model = os.environ.get("WHISPER_MODEL")
     if whisper_model is None and (whisper_dir / "model.safetensors").is_file():
         whisper_model = whisper_dir
-    app = create_app({"MODEL_CONFIG": model_config, "WHISPER_MODEL": whisper_model})
+    if model_config or whisper_model:
+        logging.info("Loading local models. The server will start when loading finishes.")
+    try:
+        app = create_app({"MODEL_CONFIG": model_config, "WHISPER_MODEL": whisper_model})
+    except KeyboardInterrupt:
+        logging.info("Server startup cancelled.")
+        raise SystemExit(130) from None
     app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5000)), debug=False, threaded=True, use_reloader=False)
 
